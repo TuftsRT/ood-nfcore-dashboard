@@ -1,7 +1,6 @@
 ---
 name: nf-core pipelines
-category: Interactive Apps
-subcategory: Bioinformatics
+category: Bioinformatics
 url: nf-core
 role: ""
 description: |
