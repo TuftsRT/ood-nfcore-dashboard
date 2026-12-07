@@ -22,6 +22,10 @@ class NfPipelinesController < ApplicationController
     # patches SysRouter.apps to include them already; this is a belt-and-braces
     # lookup so the page still finds them, de-duplicated by app name.
     source_apps = (source_apps + nested_pipeline_apps).uniq { |app| app.router.name.to_s }
+    # Make sure batch connect apps are BatchConnect::App (plain OodApp has no links).
+    source_apps = source_apps.map do |app|
+      app.is_a?(BatchConnect::App) || !app.batch_connect_app? ? app : BatchConnect::App.new(router: app.router)
+    end
 
     apps = source_apps.select(&:batch_connect_app?).select do |app|
       app.router.name.to_s.start_with?('nf-core-')
@@ -57,7 +61,7 @@ class NfPipelinesController < ApplicationController
     return [] unless defined?(NfCorePipelines)
 
     NfCorePipelines.app_names
-                   .map { |name| OodApp.new(SysRouter.new(name)) }
+                   .map { |name| NfCorePipelines.build_app(SysRouter.new(name)) }
                    .select(&:accessible?)
   rescue StandardError => e
     Rails.logger.warn("nf-core: failed to scan #{NfCorePipelines.base_path}: #{e.message}")

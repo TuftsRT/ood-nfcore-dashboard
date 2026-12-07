@@ -62,6 +62,13 @@ module NfCorePipelines
     candidate.directory? ? candidate : nil
   end
 
+  # Wrap a router the same way the stock SysRouter.apps does: batch connect
+  # apps must be BatchConnect::App, otherwise #links is always empty (OOD 4.x).
+  def build_app(router)
+    app = OodApp.new(router)
+    app.batch_connect_app? ? BatchConnect::App.new(router: router) : app
+  end
+
   # True if +path+ is the pipelines container folder itself.
   def container?(path)
     Pathname.new(path).expand_path == base_path.expand_path
@@ -89,7 +96,7 @@ module NfCorePipelines
 
       nested = NfCorePipelines.app_names
                               .reject { |n| seen.include?(n) }
-                              .map { |n| OodApp.new(new(n)) }
+                              .map { |n| NfCorePipelines.build_app(new(n)) }
                               .select(&:accessible?)
 
       top_level + nested
